@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>전기회로 마스터 (Circuit Master) 연습 프로그램</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#0284c7',
+                            600: '#025a87',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        },
+                        accent: {
+                            success: '#10b981',
+                            error: '#ef4444',
+                            warning: '#f59e0b'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- KaTeX for Beautiful Physics Equations -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css");
+        
+        body {
+            font-family: "Pretendard", sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Current Flow animation for SVG circuit */
+        @keyframes flow {
+            to {
+                stroke-dashoffset: -40;
+            }
+        }
+        .wire-flow {
+            stroke-dasharray: 8, 12;
+            animation: flow 1.5s linear infinite;
+        }
+
+        /* Shake animation for incorrect answer */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .shake-element {
+            animation: shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <button onclick="goToScreen('dashboard')" class="flex items-center gap-2 text-brand-700 font-bold text-lg md:text-xl hover:opacity-85 transition-opacity">
+                <div class="p-1.5 bg-brand-100 rounded-lg text-brand-600">
+                    <i data-lucide="zap" class="w-6 h-6 fill-brand-500"></i>
+                </div>
+                <span>회로 마스터 <span class="text-xs font-semibold px-2 py-0.5 bg-brand-50 text-brand-600 rounded-full border border-brand-200">Circuit Master</span></span>
+            </button>
+            <div class="flex items-center gap-3">
+                <button onclick="goToScreen('review')" class="flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors bg-slate-100 hover:bg-brand-50 px-3 py-2 rounded-lg border border-slate-200">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>오답 노트</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-6xl w-full mx-auto p-4 flex flex-col justify-start">
+
+        <!-- SCREEN 1: DASHBOARD -->
+        <div id="screen-dashboard" class="space-y-6 py-4 animate-fade-in">
+            <!-- Hero banner -->
+            <div class="bg-gradient-to-br from-brand-900 via-brand-700 to-slate-900 rounded-2xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden">
+                <div class="absolute right-0 bottom-0 opacity-10 pointer-events-none transform translate-y-1/4 translate-x-1/10">
+                    <i data-lucide="cpu" class="w-96 h-96"></i>
+                </div>
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-block bg-brand-500/30 text-brand-200 border border-brand-500/20 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3">Physics Study Engine</span>
+                    <h1 class="text-2xl md:text-4xl font-extrabold leading-tight mb-3">전기회로 계산, 이제 완벽히 지배하세요!</h1>
+                    <p class="text-slate-200 text-sm md:text-base mb-6 font-light leading-relaxed">
+                        고등학교 물리학 교과과정의 핵심인 옴의 법칙부터 직렬·병렬 합성저항 계산까지, 시각적 회로 설계도와 오답 원인 정밀진단 알고리즘을 통해 완벽한 자기주도 보충학습을 보장합니다.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg text-xs backdrop-blur-sm">
+                            <i data-lucide="check-circle" class="w-4 h-4 text-accent-success"></i>
+                            <span>직·병렬 무작위 문제</span>
+                        </div>
+                        <div class="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg text-xs backdrop-blur-sm">
+                            <i data-lucide="help-circle" class="w-4 h-4 text-brand-200"></i>
+                            <span>상세한 수식 풀이</span>
+                        </div>
+                        <div class="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg text-xs backdrop-blur-sm">
+                            <i data-lucide="activity" class="w-4 h-4 text-accent-warning"></i>
+                            <span>지능형 취약점 분석</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats & Progress Summary -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm">
+                    <div>
+                        <span class="text-xs text-slate-500 font-medium block">총 푼 문제</span>
+                        <span id="stat-total-questions" class="text-2xl md:text-3xl font-black text-slate-800">0</span>
+                    </div>
+                    <div class="p-3 bg-slate-100 rounded-xl text-slate-600">
+                        <i data-lucide="check-square" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm">
+                    <div>
+                        <span class="text-xs text-slate-500 font-medium block">정답률</span>
+                        <span id="stat-accuracy" class="text-2xl md:text-3xl font-black text-slate-800">0%</span>
+                    </div>
+                    <div class="p-3 bg-brand-50 rounded-xl text-brand-600">
+                        <i data-lucide="award" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm">
+                    <div>
+                        <span class="text-xs text-slate-500 font-medium block">기록된 취약 유형</span>
+                        <span id="stat-wrong-types" class="text-2xl md:text-3xl font-black text-accent-error">0</span>
+                    </div>
+                    <div class="p-3 bg-red-50 rounded-xl text-accent-error">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Learning Mode Selector -->
+            <div>
+                <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i data-lucide="gamepad-2" class="w-5 h-5 text-brand-600"></i>
+                    <span>집중 학습 모드 선택</span>
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Mode 1: Series Connection -->
+                    <div class="group bg-white border border-slate-200 hover:border-brand-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 bg-blue-50 text-brand-600 rounded-xl flex items-center justify-center mb-4 border border-blue-100 group-hover:bg-brand-500 group-hover:text-white transition-colors">
+                                <i data-lucide="arrow-right-left" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-800 mb-2">직렬연결 연습 모드</h3>
+                            <p class="text-slate-500 text-sm leading-relaxed mb-6">
+                                전류의 길이 단 하나인 직렬 회로의 핵심 특성들을 연습합니다. 합성 저항, 분배 전압의 비율 계산법을 직관적 훈련을 통해 습득해 보세요.
+                            </p>
+                        </div>
+                        <button onclick="startPractice('series')" class="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white py-3 px-4 rounded-xl font-bold transition-all flex items-center justify-center gap-2">
+                            <span>연습 시작하기</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Mode 2: Parallel Connection -->
+                    <div class="group bg-white border border-slate-200 hover:border-brand-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 bg-cyan-50 text-cyan-600 rounded-xl flex items-center justify-center mb-4 border border-cyan-100 group-hover:bg-cyan-500 group-hover:text-white transition-colors">
+                                <i data-lucide="split" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-800 mb-2">병렬연결 연습 모드</h3>
+                            <p class="text-slate-500 text-sm leading-relaxed mb-6">
+                                전압이 같고 전류가 갈라지는 병렬 회로의 기초 원리를 탐구합니다. 역수의 합 계산과 미지의 전류 계산 함정들을 완벽히 격파합니다.
+                            </p>
+                        </div>
+                        <button onclick="startPractice('parallel')" class="w-full bg-cyan-600 hover:bg-cyan-700 active:scale-[0.98] text-white py-3 px-4 rounded-xl font-bold transition-all flex items-center justify-center gap-2">
+                            <span>연습 시작하기</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fast Link Section -->
+            <div class="bg-slate-100 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border border-slate-200">
+                <div class="flex items-center gap-3">
+                    <div class="p-3 bg-white rounded-xl text-brand-600 shadow-sm">
+                        <i data-lucide="history" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">이전 실수를 기회로 바꾸세요</h4>
+                        <p class="text-xs text-slate-500 leading-relaxed">내가 틀렸던 문제들의 전압, 저항 패턴과 오답 이유가 완벽히 저장되어 있습니다.</p>
+                    </div>
+                </div>
+                <button onclick="goToScreen('review')" class="bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold px-5 py-2.5 rounded-xl border border-slate-300 text-sm transition-all shadow-sm shrink-0">
+                    오답 노트 열기
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: PRACTICE SESSION -->
+        <div id="screen-practice" class="hidden space-y-6 py-4 animate-fade-in">
+            <!-- Header Panel -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 border border-slate-200 rounded-2xl shadow-sm">
+                <div class="flex items-center gap-3">
+                    <button onclick="showExitConfirmModal()" class="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors" title="학습 중단">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <span id="practice-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200 mb-0.5">직렬 회로 연습</span>
+                        <div class="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                            <span id="practice-current-index">문제 1/10</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Progress Bar -->
+                <div class="w-full sm:w-48 bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200/50">
+                    <div id="practice-progress" class="bg-brand-500 h-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <!-- Problem Main Columns -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- Left: Circuit Visualizer (7 cols) -->
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 md:p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
+                    <div class="absolute top-4 left-4 z-10">
+                        <span class="text-xs font-bold text-slate-400 tracking-wider uppercase flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/50">
+                            <i data-lucide="eye" class="w-3.5 h-3.5 text-brand-500"></i>
+                            <span>정밀 전기 회로도 (Interactive SVG)</span>
+                        </span>
+                    </div>
+
+                    <!-- Inner SVG Visualizer container -->
+                    <div class="flex-grow flex items-center justify-center my-6 min-h-[220px] md:min-h-[280px]">
+                        <svg id="circuit-svg" class="w-full max-w-lg h-auto" viewBox="0 0 500 300" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Circuit elements dynamic injection -->
+                        </svg>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-150 rounded-xl p-3 flex items-center justify-between gap-3 text-xs text-slate-600">
+                        <span class="flex items-center gap-1.5 font-medium">
+                            <i data-lucide="info" class="w-4 h-4 text-brand-500 shrink-0"></i>
+                            <span>전원 공급 장치(<span class="text-red-500 font-bold">+</span>는 긴 선, <span class="text-blue-500 font-bold">-</span>는 짧은 선)와 부하 저항기 배치도</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Right: Question & Interactive Input (5 cols) -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <!-- Question Prompt card -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 md:p-6 flex-grow flex flex-col justify-between shadow-sm">
+                        <div>
+                            <span class="text-xs font-bold text-brand-600 uppercase tracking-wider block mb-2">오늘의 도전 과제</span>
+                            <h3 id="question-text" class="text-lg md:text-xl font-bold text-slate-800 leading-relaxed mb-6">
+                                회로의 전체 합성저항($R_{total}$)을 계산하여 구하시오.
+                            </h3>
+                            
+                            <!-- Formula helper snippet -->
+                            <div class="bg-slate-50 border border-slate-150 p-3.5 rounded-xl text-slate-600 text-xs space-y-2 mb-6">
+                                <div class="font-semibold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-accent-warning fill-accent-warning"></i>
+                                    <span>핵심 공식 힌트</span>
+                                </div>
+                                <div id="formula-katex" class="text-center py-1 text-sm bg-white rounded-lg border border-slate-200/55 text-slate-800 font-medium">
+                                    R_{total} = R_1 + R_2
+                                </div>
+                                <div id="formula-desc" class="text-[11px] text-slate-500">
+                                    직렬연결의 경우, 전체 저항은 연결된 개별 저항들의 단순 합과 동일합니다.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- User input zone -->
+                        <div class="space-y-3.5">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide">정답 입력 (숫자 또는 소수만 입력)</label>
+                            <div class="relative">
+                                <input type="number" step="any" inputmode="decimal" id="answer-input"
+                                       class="w-full text-slate-800 bg-slate-50 border-2 border-slate-200 hover:border-slate-300 focus:bg-white focus:border-brand-500 outline-none rounded-xl px-4 py-3.5 font-bold text-lg md:text-xl transition-all pr-12 placeholder-slate-400"
+                                       placeholder="정답을 입력하세요">
+                                <span id="answer-unit" class="absolute right-4 top-1/2 -translate-y-1/2 font-extrabold text-slate-500 text-lg">Ω</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 pt-2">
+                                <button onclick="showQuickHintModal()" class="py-3 px-4 border border-slate-300 hover:bg-slate-50 text-slate-600 font-bold rounded-xl transition-colors text-sm flex items-center justify-center gap-1.5 active:scale-95">
+                                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                                    <span>공식 리마인드</span>
+                                </button>
+                                <button onclick="checkAnswer()" class="py-3 px-4 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold rounded-xl shadow-md transition-all text-sm flex items-center justify-center gap-1.5">
+                                    <i data-lucide="check" class="w-4 h-4"></i>
+                                    <span>정답 확인하기</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom helper notice -->
+                    <div class="bg-gradient-to-r from-brand-50 to-sky-50 border border-brand-100 p-4 rounded-xl text-xs text-brand-700 flex gap-3">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-brand-500 shrink-0 fill-brand-100"></i>
+                        <p class="leading-relaxed">소수점으로 계산되는 경우, 소수점 아래 첫째 자리까지 정확하게 구하여 입력해 주시기 바랍니다 (예: 2.5, 3 등).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: INCORRECT QUESTION REVIEW LOG -->
+        <div id="screen-review" class="hidden space-y-6 py-4 animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 border border-slate-200 rounded-2xl shadow-sm">
+                <div class="flex items-center gap-2.5">
+                    <button onclick="goToScreen('dashboard')" class="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">오답 복습 노트</h2>
+                        <p class="text-xs text-slate-500">틀린 문제 유형을 실시간 데이터 분석을 통해 정복해 나갑니다.</p>
+                    </div>
+                </div>
+                <button onclick="clearWrongLogs()" id="clear-log-btn" class="text-xs font-semibold text-slate-500 hover:text-accent-error transition-colors px-3 py-2 bg-slate-50 hover:bg-red-50 border border-slate-200 rounded-lg flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>기록 전체 삭제</span>
+                </button>
+            </div>
+
+            <!-- Empty review state -->
+            <div id="review-empty" class="hidden bg-white border border-slate-200 rounded-2xl p-12 text-center max-w-lg mx-auto shadow-sm">
+                <div class="w-16 h-16 bg-brand-50 text-brand-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-brand-100">
+                    <i data-lucide="thumbs-up" class="w-8 h-8 fill-brand-50"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800 mb-1">오답 노드가 깨끗합니다!</h3>
+                <p class="text-slate-500 text-sm mb-6">아직 오답이 없거나 모든 문제를 완벽하게 통과하셨습니다. 계속해서 만점에 도전해 보세요!</p>
+                <button onclick="goToScreen('dashboard')" class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition-all shadow-md inline-flex items-center gap-1.5">
+                    <span>메인으로 가기</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Review Logs List -->
+            <div id="review-list" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Dynamic injection of wrong cards -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer Area -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-xs text-slate-400 font-medium leading-relaxed">
+                © 2026 Circuit Master. 모든 권리 보유. 본 프로그램은 고등학교 물리학 및 교양 물리 교육 보충 학습 도구로 무료 배포됩니다.
+            </p>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: ANSWER EVALUATION (정답 / 오답 분석 모달) -->
+    <div id="modal-eval" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 transform scale-95 transition-transform duration-200">
+            <!-- Modal Header (Dynamic: Correct/Incorrect) -->
+            <div id="modal-eval-header" class="p-6 pb-4 flex items-start gap-4 border-b border-slate-100">
+                <div id="modal-eval-icon" class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
+                    <!-- Dynamic Icon -->
+                </div>
+                <div>
+                    <span id="modal-eval-label" class="text-xs font-bold uppercase tracking-wider block mb-0.5">판정 결과</span>
+                    <h3 id="modal-eval-title" class="text-xl font-bold">정답입니다!</h3>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 space-y-6">
+                <!-- Quick comparison -->
+                <div class="grid grid-cols-2 gap-3 text-center">
+                    <div class="bg-slate-50 border border-slate-150 p-3 rounded-xl">
+                        <span class="text-[11px] font-bold text-slate-400 block mb-1">입력한 답</span>
+                        <span id="modal-eval-user-answer" class="text-lg font-black text-slate-700">9 Ω</span>
+                    </div>
+                    <div id="modal-eval-correct-box" class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl">
+                        <span class="text-[11px] font-bold text-emerald-600 block mb-1">실제 정답</span>
+                        <span id="modal-eval-correct-answer" class="text-lg font-black text-emerald-700">2 Ω</span>
+                    </div>
+                </div>
+
+                <!-- Step by step correction analysis -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                        <i data-lucide="file-text" class="w-4 h-4 text-brand-500"></i>
+                        <span>단계별 보충 설명 및 분석 과정</span>
+                    </h4>
+                    
+                    <div id="modal-eval-analysis" class="bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-600 text-sm leading-relaxed space-y-3">
+                        <!-- Step-by-step math and text rendered here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3 rounded-b-2xl">
+                <button onclick="closeModal('modal-eval')" class="px-5 py-2.5 border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold rounded-xl text-sm transition-all shadow-sm">
+                    풀이 닫기
+                </button>
+                <button id="modal-eval-next-btn" onclick="nextQuestion()" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold rounded-xl text-sm transition-all shadow-sm flex items-center gap-1.5">
+                    <span>다음 문제 풀기</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: HINT / FORMULA BOOKLET (간이 공식 모음집) -->
+    <div id="modal-hint" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-100 transform scale-95 transition-transform duration-200">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="w-5 h-5 text-accent-warning fill-accent-warning"></i>
+                    <span>전기회로 공식 요약집</span>
+                </h3>
+                <button onclick="closeModal('modal-hint')" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-5 text-sm leading-relaxed text-slate-600">
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-800 flex items-center gap-1 text-xs uppercase tracking-wide text-brand-600">1. 옴의 법칙 (Ohm's Law)</h4>
+                    <p class="text-xs bg-slate-50 border border-slate-200 p-2 rounded-lg text-center font-bold font-mono">
+                        V = I \cdot R \quad \Longleftrightarrow \quad I = \frac{V}{R} \quad \Longleftrightarrow \quad R = \frac{V}{I}
+                    </p>
+                    <p class="text-xs text-slate-500">전압($V$, 단위: $\text{V}$), 전류($I$, 단위: $\text{A}$), 저항($R$, 단위: $\Omega$)의 기본적인 대수적 관계식입니다.</p>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-800 flex items-center gap-1 text-xs uppercase tracking-wide text-brand-600">2. 직렬연결의 특성</h4>
+                    <p class="text-xs bg-slate-50 border border-slate-200 p-2 rounded-lg text-center font-bold font-mono">
+                        R_{total} = R_1 + R_2 + R_3 + \dots
+                    </p>
+                    <ul class="text-xs text-slate-500 list-disc list-inside space-y-1">
+                        <li>전류는 모든 저항에서 항상 일정하게 흐릅니다 ($I_{total} = I_1 = I_2$).</li>
+                        <li>각 저항에 가해지는 개별 전압의 합은 전체 전압과 같습니다 ($V_{total} = V_1 + V_2$).</li>
+                    </ul>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-800 flex items-center gap-1 text-xs uppercase tracking-wide text-brand-600">3. 병렬연결의 특성</h4>
+                    <p class="text-xs bg-slate-50 border border-slate-200 p-2 rounded-lg text-center font-bold font-mono">
+                        \frac{1}{R_{total}} = \frac{1}{R_1} + \frac{1}{R_2} + \frac{1}{R_3} + \dots
+                    </p>
+                    <ul class="text-xs text-slate-500 list-disc list-inside space-y-1">
+                        <li>전압은 모든 병렬 경로에서 완전히 일정합니다 ($V_{total} = V_1 = V_2$).</li>
+                        <li>합성 전류는 각 경로로 나뉘어 흐르는 전류의 총합입니다 ($I_{total} = I_1 + I_2$).</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end rounded-b-2xl">
+                <button onclick="closeModal('modal-hint')" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl transition-all active:scale-95">
+                    확인 및 닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: EXIT CONFIRM (학습 중단 여부 확인) -->
+    <div id="modal-exit" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-slate-100 transform scale-95 transition-transform duration-200">
+            <div class="p-5 text-center space-y-3">
+                <div class="w-12 h-12 bg-amber-50 text-accent-warning rounded-full flex items-center justify-center mx-auto border border-amber-100">
+                    <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">정말 나가시겠습니까?</h3>
+                <p class="text-slate-500 text-xs leading-relaxed">
+                    지금 중단하시면 이 학습 세션의 현재 진행률(푼 문제 데이터)은 저장되지 않습니다. (단, 오답 노트 데이터와 누적 정답률은 그대로 안전하게 보존됩니다.)
+                </p>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex gap-2 rounded-b-2xl">
+                <button onclick="closeModal('modal-exit')" class="w-1/2 py-2.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs transition-colors">
+                    돌아가서 계속 풀기
+                </button>
+                <button onclick="confirmExitPractice()" class="w-1/2 py-2.5 bg-accent-error hover:bg-red-700 text-white font-bold rounded-xl text-xs transition-colors">
+                    네, 중단합니다
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTROLLER JAVASCRIPT -->
+    <script>
+        // App ID and Storage Setup (ForRule 1 & For LocalStorage fallback)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'circuit-master-practice';
+
+        // Local Storage State Model
+        let appState = {
+            totalQuestions: 0,
+            correctAnswers: 0,
+            wrongCircuitLog: []
+        };
+
+        // Current Session State
+        let sessionState = {
+            mode: 'series', // 'series' or 'parallel'
+            questions: [],
+            currentIndex: 0,
+            currentQuestion: null,
+            maxQuestions: 10
+        };
+
+        // Vetted clean numeric datasets for Problem Generator
+        // Series resistor configurations leading to elegant fractions or integers for Ohm's Law
+        const seriesDataSets = [
+            { resistors: [3, 5], voltage: 24 },
+            { resistors: [4, 8], voltage: 24 },
+            { resistors: [2, 4], voltage: 12 },
+            { resistors: [6, 6], voltage: 24 },
+            { resistors: [5, 10], voltage: 30 },
+            { resistors: [8, 12], voltage: 40 },
+            { resistors: [1, 2, 3], voltage: 12 },
+            { resistors: [2, 3, 5], voltage: 20 },
+            { resistors: [3, 4, 5], voltage: 36 },
+            { resistors: [1, 4, 5], voltage: 20 }
+        ];
+
+        // Parallel resistor configurations yielding neat whole number equivalents & simple currents
+        const parallelDataSets = [
+            { resistors: [3, 6], voltage: 12 },    // Req = 2, Itot = 6A
+            { resistors: [4, 12], voltage: 24 },   // Req = 3, Itot = 8A
+            { resistors: [6, 12], voltage: 24 },   // Req = 4, Itot = 6A
+            { resistors: [8, 8], voltage: 16 },    // Req = 4, Itot = 4A
+            { resistors: [10, 10], voltage: 20 },  // Req = 5, Itot = 4A
+            { resistors: [5, 20], voltage: 20 },   // Req = 4, Itot = 5A
+            { resistors: [12, 12], voltage: 12 },  // Req = 6, Itot = 2A
+            { resistors: [6, 12, 4], voltage: 12 }, // Req = 2, Itot = 6A
+            { resistors: [10, 15, 30], voltage: 30 }, // Req = 5, Itot = 6A
+            { resistors: [12, 12, 6], voltage: 24 }  // Req = 3, Itot = 8A
+        ];
+
+        // Init App on Window Load
+        window.onload = function() {
+            loadState();
+            renderDashboardStats();
+            lucide.createIcons();
+            goToScreen('dashboard');
+        };
+
+        // Save and Load helper
+        function saveState() {
+            localStorage.setItem(appId + '_state', JSON.stringify(appState));
+        }
+
+        function loadState() {
+            const data = localStorage.getItem(appId + '_state');
+            if (data) {
+                try {
+                    appState = JSON.parse(data);
+                    // Guard keys
+                    if (!appState.totalQuestions) appState.totalQuestions = 0;
+                    if (!appState.correctAnswers) appState.correctAnswers = 0;
+                    if (!appState.wrongCircuitLog) appState.wrongCircuitLog = [];
+                } catch(e) {
+                    console.error("Local Storage data corrupted, resetting...", e);
+                }
+            }
+        }
+
+        // Render cumulative stats on screen dashboard
+        function renderDashboardStats() {
+            const total = appState.totalQuestions || 0;
+            const correct = appState.correctAnswers || 0;
+            const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+            const uniqueWrongTypes = appState.wrongCircuitLog ? appState.wrongCircuitLog.length : 0;
+
+            document.getElementById('stat-total-questions').textContent = total;
+            document.getElementById('stat-accuracy').textContent = accuracy + '%';
+            document.getElementById('stat-wrong-types').textContent = uniqueWrongTypes;
+        }
+
+        // Dynamic Router Control
+        function goToScreen(screenId) {
+            // Hide all screen element blocks
+            document.getElementById('screen-dashboard').classList.add('hidden');
+            document.getElementById('screen-practice').classList.add('hidden');
+            document.getElementById('screen-review').classList.add('hidden');
+
+            // Show selected screen
+            document.getElementById('screen-' + screenId).classList.remove('hidden');
+
+            if (screenId === 'dashboard') {
+                renderDashboardStats();
+            } else if (screenId === 'review') {
+                renderWrongLogs();
+            }
+            lucide.createIcons();
+        }
+
+        // Generate dynamic Practice sessions
+        function startPractice(mode) {
+            sessionState.mode = mode;
+            sessionState.currentIndex = 0;
+            sessionState.questions = [];
+            
+            // Gather matching pool of pre-built configurations
+            const sourcePool = mode === 'series' ? seriesDataSets : parallelDataSets;
+            
+            // Randomly shuffle & take a subset of maxQuestions questions
+            const shuffled = [...sourcePool].sort(() => 0.5 - Math.random());
+            
+            // Construct full comprehensive problem objects
+            sessionState.questions = shuffled.map((item, index) => {
+                return buildProblemStructure(mode, item.resistors, item.voltage, index);
+            });
+
+            // Set state pointers & configure visuals
+            const badge = document.getElementById('practice-badge');
+            if (mode === 'series') {
+                badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 mb-0.5";
+                badge.textContent = "직렬 회로 집중 연습";
+            } else {
+                badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 mb-0.5";
+                badge.textContent = "병렬 회로 집중 연습";
+            }
+
+            goToScreen('practice');
+            loadQuestion(0);
+        }
+
+        // Circuit Algebra Calculator
+        function buildProblemStructure(mode, resistors, voltage, seedIndex) {
+            // Calculate algebraic values
+            let rTotal = 0;
+            if (mode === 'series') {
+                rTotal = resistors.reduce((acc, curr) => acc + curr, 0);
+            } else {
+                const reciprocalSum = resistors.reduce((acc, curr) => acc + (1 / curr), 0);
+                rTotal = parseFloat((1 / reciprocalSum).toFixed(2));
+            }
+
+            const iTotal = parseFloat((voltage / rTotal).toFixed(2));
+
+            // Determine question options
+            // 0: Total equivalent resistance R_total
+            // 1: Total circuit current I_total
+            // 2: Voltage V_n across a specific resistor
+            // 3: Current I_n through a specific resistor
+            const questionTypeIdx = Math.floor(Math.random() * 4);
+            let questionType = 'R_TOTAL';
+            if (questionTypeIdx === 1) questionType = 'I_TOTAL';
+            else if (questionTypeIdx === 2) questionType = 'V_N';
+            else if (questionTypeIdx === 3) questionType = 'I_N';
+
+            let targetResistorIndex = Math.floor(Math.random() * resistors.length);
+            let correctVal = 0;
+            let questionPrompt = '';
+            let unitSymbol = 'Ω';
+            let formulaTex = '';
+            let formulaDesc = '';
+
+            // Compute precise correct answer based on choice
+            if (questionType === 'R_TOTAL') {
+                correctVal = rTotal;
+                questionPrompt = "회로의 전체 합성 저항(<span class='text-brand-600'>$R_{total}$</span>)을 계산하여 구하시오.";
+                unitSymbol = "Ω";
+                if (mode === 'series') {
+                    formulaTex = "R_{total} = R_1 + R_2 + \\dots";
+                    formulaDesc = "직렬 회로의 합성 저항은 각각의 저항값들을 모두 가산한 값과 같습니다.";
+                } else {
+                    formulaTex = "\\frac{1}{R_{total}} = \\frac{1}{R_1} + \\frac{1}{R_2} + \\dots";
+                    formulaDesc = "병렬 회로의 합성 저항은 개별 저항들의 역수 합의 역수로, 항상 각 개별 저항값들보다 작아집니다.";
+                }
+            } else if (questionType === 'I_TOTAL') {
+                correctVal = iTotal;
+                questionPrompt = "회로 전선에 흐르는 전체 합성 전류(<span class='text-brand-600'>$I_{total}$</span>)를 구하시오.";
+                unitSymbol = "A";
+                formulaTex = "I_{total} = \\frac{V_{total}}{R_{total}}";
+                formulaDesc = "전체 가해지는 전원 전압을 앞서 계산한 총 합성 저항 값으로 나누어 옴의 법칙을 적용합니다.";
+            } else if (questionType === 'V_N') {
+                unitSymbol = "V";
+                formulaTex = "V_n = I_n \\cdot R_n";
+                if (mode === 'series') {
+                    // In series, I is same. V_n = I_total * R_n
+                    correctVal = parseFloat((iTotal * resistors[targetResistorIndex]).toFixed(2));
+                    questionPrompt = `저항기 <span class='text-amber-600 font-extrabold'>$R_{${targetResistorIndex + 1}}$</span> ($${resistors[targetResistorIndex]}\\Omega$)에 걸리는 개별 전압(<span class='text-brand-600'>$V_{${targetResistorIndex + 1}}$</span>)을 구하시오.`;
+                    formulaDesc = "직렬 회로에서는 전류가 일정하므로 각 저항에 걸리는 전압은 개별 저항의 크기에 비례하여 나뉩니다.";
+                } else {
+                    // In parallel, V is same as source voltage
+                    correctVal = voltage;
+                    questionPrompt = `저항기 <span class='text-amber-600 font-extrabold'>$R_{${targetResistorIndex + 1}}$</span> ($${resistors[targetResistorIndex]}\\Omega$)에 걸리는 개별 전압(<span class='text-brand-600'>$V_{${targetResistorIndex + 1}}$</span>)을 구하시오.`;
+                    formulaDesc = "병렬 회로에서는 모든 분로(가지)에 걸리는 전압이 공급 전원 전압($V$)과 항상 완전히 일치합니다.";
+                }
+            } else if (questionType === 'I_N') {
+                unitSymbol = "A";
+                if (mode === 'series') {
+                    // In series, I is same as I_total
+                    correctVal = iTotal;
+                    questionPrompt = `저항기 <span class='text-amber-600 font-extrabold'>$R_{${targetResistorIndex + 1}}$</span> ($${resistors[targetResistorIndex]}\\Omega$)을 통과하는 분로 전류(<span class='text-brand-600'>$I_{${targetResistorIndex + 1}}$</span>)를 구하시오.`;
+                    formulaTex = "I_n = I_{total}";
+                    formulaDesc = "직렬 회로에서는 전하의 흐름 경로가 하나뿐이므로, 어느 저항기를 지나든 전류의 세기는 항상 일정합니다.";
+                } else {
+                    // In parallel, I_n = V_total / R_n
+                    correctVal = parseFloat((voltage / resistors[targetResistorIndex]).toFixed(2));
+                    questionPrompt = `저항기 <span class='text-amber-600 font-extrabold'>$R_{${targetResistorIndex + 1}}$</span> ($${resistors[targetResistorIndex]}\\Omega$)을 통과하는 분로 전류(<span class='text-brand-600'>$I_{${targetResistorIndex + 1}}$</span>)를 구하시오.`;
+                    formulaTex = "I_n = \\frac{V_{total}}{R_n}";
+                    formulaDesc = "병렬 회로에서는 각 분로마다 전원 전압이 그대로 가해집니다. 따라서 각 분로 전류는 옴의 법칙에 따라 개별 저항 크기에 반비례합니다.";
+                }
+            }
+
+            return {
+                mode: mode,
+                resistors: resistors,
+                voltage: voltage,
+                rTotal: rTotal,
+                iTotal: iTotal,
+                questionType: questionType,
+                targetResistorIndex: targetResistorIndex,
+                correctVal: correctVal,
+                questionPrompt: questionPrompt,
+                unitSymbol: unitSymbol,
+                formulaTex: formulaTex,
+                formulaDesc: formulaDesc
+            };
+        }
+
+        // Render current question onto DOM
+        function loadQuestion(index) {
+            if (index < 0 || index >= sessionState.questions.length) return;
+
+            sessionState.currentIndex = index;
+            const q = sessionState.questions[index];
+            sessionState.currentQuestion = q;
+
+            // Update Progress bar
+            const progressPercent = ((index + 1) / sessionState.maxQuestions) * 100;
+            document.getElementById('practice-progress').style.width = progressPercent + '%';
+            document.getElementById('practice-current-index').textContent = `문제 ${index + 1} / ${sessionState.maxQuestions}`;
+
+            // Reset inputs & styles
+            const inputField = document.getElementById('answer-input');
+            inputField.value = '';
+            inputField.classList.remove('shake-element');
+            document.getElementById('answer-unit').textContent = q.unitSymbol;
+
+            // Inject problem texts
+            document.getElementById('question-text').innerHTML = q.questionPrompt;
+            document.getElementById('formula-desc').textContent = q.formulaDesc;
+
+            // Render math equations dynamically via KaTeX
+            try {
+                katex.render(q.formulaTex, document.getElementById('formula-katex'), {
+                    throwOnError: false,
+                    displayMode: true
+                });
+            } catch (err) {
+                document.getElementById('formula-katex').textContent = q.formulaTex;
+            }
+
+            // Draw clean circuit SVG graphics
+            drawCircuit('circuit-svg', q, false);
+
+            // Trigger global KaTeX typesetting overlay for math tags in prompt (if any)
+            renderInlineMathInPrompts();
+        }
+
+        // KaTeX helper for dynamic prompts
+        function renderInlineMathInPrompts() {
+            const elements = document.querySelectorAll('#question-text span, #question-text p');
+            elements.forEach(el => {
+                const text = el.innerHTML;
+                // Simple regex to parse $...$ and replace with Katex rendered span
+                const rendered = text.replace(/\$([^\$]+)\$/g, (match, formula) => {
+                    try {
+                        return katex.renderToString(formula, { throwOnError: false });
+                    } catch (e) {
+                        return match;
+                    }
+                });
+                el.innerHTML = rendered;
+            });
+        }
+
+        // Master Circuit SVG Renderer
+        function drawCircuit(svgId, q, isLive) {
+            const svg = document.getElementById(svgId);
+            svg.innerHTML = ''; // Clear prior nodes
+
+            const width = 500;
+            const height = 300;
+            const activeColor = "stroke-emerald-500 stroke-[3px]";
+            const normalColor = "stroke-slate-700 stroke-[2px]";
+            const wireClass = isLive ? activeColor : normalColor;
+
+            // Wire path strings for flow animation
+            let mainPathData = "";
+            let flowDotPaths = [];
+
+            // Draw Background Grids for high-tech blueprints layout
+            const grid = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            grid.setAttribute("class", "opacity-[0.03] stroke-slate-900 stroke-[1px]");
+            for (let i = 20; i < width; i += 20) {
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", i); line.setAttribute("y1", 0);
+                line.setAttribute("x2", i); line.setAttribute("y2", height);
+                grid.appendChild(line);
+            }
+            for (let j = 20; j < height; j += 20) {
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", 0); line.setAttribute("y1", j);
+                line.setAttribute("x2", width); line.setAttribute("y2", j);
+                grid.appendChild(line);
+            }
+            svg.appendChild(grid);
+
+            // Container group for active wires
+            const wireGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            wireGroup.setAttribute("fill", "none");
+            wireGroup.setAttribute("stroke-linecap", "round");
+            wireGroup.setAttribute("stroke-linejoin", "round");
+
+            // Container for dynamic components
+            const compGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+            if (q.mode === 'series') {
+                // Series circuit loop (centered rectangle)
+                // Boundary box: x from 60 to 440, y from 60 to 240
+                mainPathData = "M 60,150 L 60,60 L 440,60 L 440,240 L 60,240 Z";
+                
+                const mainWire = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                mainWire.setAttribute("d", mainPathData);
+                mainWire.setAttribute("class", wireClass);
+                wireGroup.appendChild(mainWire);
+
+                // Add flowing charge dots path
+                flowDotPaths.push(mainPathData);
+
+                // Draw Battery Source centered at bottom wire (x=250, y=240)
+                drawSVGBattery(compGroup, 250, 240, q.voltage, false);
+
+                // Draw Resistors on top wire (y=60)
+                const numRes = q.resistors.length;
+                if (numRes === 2) {
+                    drawSVGResistor(compGroup, 180, 60, `R1 = ${q.resistors[0]}Ω`, q.targetResistorIndex === 0 && q.questionType.includes('_N'));
+                    drawSVGResistor(compGroup, 320, 60, `R2 = ${q.resistors[1]}Ω`, q.targetResistorIndex === 1 && q.questionType.includes('_N'));
+                } else {
+                    // 3 resistors
+                    drawSVGResistor(compGroup, 130, 60, `R1 = ${q.resistors[0]}Ω`, q.targetResistorIndex === 0 && q.questionType.includes('_N'));
+                    drawSVGResistor(compGroup, 250, 60, `R2 = ${q.resistors[1]}Ω`, q.targetResistorIndex === 1 && q.questionType.includes('_N'));
+                    drawSVGResistor(compGroup, 370, 60, `R3 = ${q.resistors[2]}Ω`, q.targetResistorIndex === 2 && q.questionType.includes('_N'));
+                }
+
+            } else {
+                // Parallel circuit loop
+                // Left hand side: Battery. Right hand side: Resistors splits.
+                // Left busbar: x=80. Right busbar splits at x=240, x=380, [x=460]
+                const numRes = q.resistors.length;
+                const branches = numRes === 2 ? [240, 400] : [220, 330, 440];
+
+                // Base circuit wires
+                // From left battery to the start of split
+                const minBranch = branches[0];
+                const maxBranch = branches[branches.length - 1];
+
+                // Draw standard surrounding skeleton lines
+                const outerWire = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                outerWire.setAttribute("d", `M ${minBranch},60 L 80,60 L 80,240 L ${minBranch},240`);
+                outerWire.setAttribute("class", wireClass);
+                wireGroup.appendChild(outerWire);
+
+                // Horizontal top/bottom bus rails
+                const topRail = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                topRail.setAttribute("d", `M ${minBranch},60 L ${maxBranch},60`);
+                topRail.setAttribute("class", wireClass);
+                wireGroup.appendChild(topRail);
+
+                const bottomRail = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                bottomRail.setAttribute("d", `M ${minBranch},240 L ${maxBranch},240`);
+                bottomRail.setAttribute("class", wireClass);
+                wireGroup.appendChild(bottomRail);
+
+                // Flow path tracking
+                flowDotPaths.push(`M ${maxBranch},60 L ${minBranch},60 L 80,60 L 80,240 L ${minBranch},240 L ${maxBranch},240`);
+
+                // Draw vertical branches with resistors
+                branches.forEach((bx, idx) => {
+                    const branchWire = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    branchWire.setAttribute("d", `M ${bx},60 L ${bx},240`);
+                    branchWire.setAttribute("class", wireClass);
+                    wireGroup.appendChild(branchWire);
+
+                    flowDotPaths.push(`M ${bx},60 L ${bx},240`);
+
+                    // Draw Resistor in the middle of branch (y=150)
+                    drawSVGResistor(compGroup, bx, 150, `R${idx+1} = ${q.resistors[idx]}Ω`, q.targetResistorIndex === idx && q.questionType.includes('_N'), true);
+
+                    // Connection nodes (Dots at rail junctions)
+                    if (idx < branches.length - 1 || branches.length > 2) {
+                        drawSVGNode(compGroup, bx, 60);
+                        drawSVGNode(compGroup, bx, 240);
+                    }
+                });
+
+                // Draw Battery Source on left vertical spine (x=80, y=150)
+                drawSVGBattery(compGroup, 80, 150, q.voltage, true);
+            }
+
+            svg.appendChild(wireGroup);
+
+            // Injection of flow animation dots overlay
+            if (isLive) {
+                const flowGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                flowGroup.setAttribute("fill", "none");
+                flowGroup.setAttribute("stroke", "#10b981");
+                flowGroup.setAttribute("stroke-width", "3");
+                flowGroup.setAttribute("class", "wire-flow");
+
+                flowDotPaths.forEach(path => {
+                    const fPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    fPath.setAttribute("d", path);
+                    flowGroup.appendChild(fPath);
+                });
+                svg.appendChild(flowGroup);
+            }
+
+            svg.appendChild(compGroup);
+        }
+
+        // SVG Component Builder Helpers
+        function drawSVGResistor(group, x, y, label, isTarget, isVertical = false) {
+            const width = isVertical ? 32 : 64;
+            const height = isVertical ? 64 : 32;
+            const rx = x - width / 2;
+            const ry = y - height / 2;
+
+            // Box shape
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute("x", rx);
+            rect.setAttribute("y", ry);
+            rect.setAttribute("width", width);
+            rect.setAttribute("height", height);
+            rect.setAttribute("rx", "6");
+            
+            if (isTarget) {
+                rect.setAttribute("class", "fill-amber-50 stroke-amber-500 stroke-[3px] shadow-sm animate-pulse");
+            } else {
+                rect.setAttribute("class", "fill-white stroke-slate-700 stroke-[2.5px] shadow-sm");
+            }
+            group.appendChild(rect);
+
+            // Resistor symbol lines inside box (Zig-zag approximation in flat theme)
+            const symbol = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            if (isVertical) {
+                symbol.setAttribute("d", `M ${x},${y-18} L ${x-6},${y-12} L ${x+6},${y-4} L ${x-6},${y+4} L ${x+6},${y+12} L ${x},${y+18}`);
+            } else {
+                symbol.setAttribute("d", `M ${x-18},${y} L ${x-12},${y-6} L ${x-4},${y+6} L ${x+4},${y-6} L ${x+12},${y+6} L ${x+18},${y}`);
+            }
+            symbol.setAttribute("class", isTarget ? "stroke-amber-600 stroke-[2px] fill-none" : "stroke-slate-400 stroke-[2px] fill-none");
+            group.appendChild(symbol);
+
+            // Label text banner below/beside it
+            const textGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            const textBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+
+            text.textContent = label;
+            text.setAttribute("font-family", "Pretendard, sans-serif");
+            text.setAttribute("font-size", "12px");
+            text.setAttribute("font-weight", "800");
+            text.setAttribute("text-anchor", "middle");
+            text.setAttribute("class", isTarget ? "fill-amber-700" : "fill-slate-700");
+
+            if (isVertical) {
+                // Place label slightly to the right of branch
+                text.setAttribute("x", x + 38);
+                text.setAttribute("y", y + 4);
+                
+                textBg.setAttribute("x", x + 16);
+                textBg.setAttribute("y", y - 10);
+                textBg.setAttribute("width", "46");
+                textBg.setAttribute("height", "18");
+            } else {
+                // Place label slightly above resistor box
+                text.setAttribute("x", x);
+                text.setAttribute("y", y - 24);
+
+                textBg.setAttribute("x", x - 25);
+                textBg.setAttribute("y", y - 36);
+                textBg.setAttribute("width", "50");
+                textBg.setAttribute("height", "18");
+            }
+
+            textBg.setAttribute("rx", "4");
+            textBg.setAttribute("class", isTarget ? "fill-amber-100/90 stroke-amber-200 stroke-[1px]" : "fill-slate-100/95 stroke-slate-200 stroke-[1px]");
+            
+            textGroup.appendChild(textBg);
+            textGroup.appendChild(text);
+            group.appendChild(textGroup);
+        }
+
+        function drawSVGBattery(group, x, y, voltage, isVertical = false) {
+            // Alternating short thick line (- pole) and long thin line (+ pole)
+            // Draw 4 plates representing standard cell battery
+            const plateGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            plateGroup.setAttribute("class", "stroke-slate-800 fill-none");
+
+            if (isVertical) {
+                // Vertical battery
+                // Clear wire overlap
+                const bgClear = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                bgClear.setAttribute("x", x - 15);
+                bgClear.setAttribute("y", y - 22);
+                bgClear.setAttribute("width", "30");
+                bgClear.setAttribute("height", "44");
+                bgClear.setAttribute("class", "fill-slate-50 stroke-none");
+                group.appendChild(bgClear);
+
+                // Long thin (+), Short thick (-), Long thin (+), Short thick (-)
+                const d1 = `M ${x-16},${y-12} L ${x+16},${y-12}`; // Long thin (+)
+                const d2 = `M ${x-8},${y-4} L ${x+8},${y-4}`;    // Short thick (-)
+                const d3 = `M ${x-16},${y+4} L ${x+16},${y+4}`;   // Long thin
+                const d4 = `M ${x-8},${y+12} L ${x+8},${y+12}`;   // Short thick
+
+                const p1 = document.createElementNS("http://www.w3.org/2000/svg", "path"); p1.setAttribute("d", d1); p1.setAttribute("stroke-width", "1.5"); plateGroup.appendChild(p1);
+                const p2 = document.createElementNS("http://www.w3.org/2000/svg", "path"); p2.setAttribute("d", d2); p2.setAttribute("stroke-width", "4"); plateGroup.appendChild(p2);
+                const p3 = document.createElementNS("http://www.w3.org/2000/svg", "path"); p3.setAttribute("d", d3); p3.setAttribute("stroke-width", "1.5"); plateGroup.appendChild(p3);
+                const p4 = document.createElementNS("http://www.w3.org/2000/svg", "path"); p4.setAttribute("d", d4); p4.setAttribute("stroke-width", "4"); plateGroup.appendChild(p4);
+
+                // Labels
+                drawLabel(group, x - 24, y - 10, "+", "fill-red-500 font-extrabold");
+                drawLabel(group, x - 22, y + 16, "-", "fill-blue-500 font-extrabold");
+                drawLabelBox(group, x + 35, y + 4, `${voltage} V`, "fill-slate-800");
+
+            } else {
+                // Horizontal battery (typical in series loops at the bottom)
+                const bgClear = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                bgClear.setAttribute("x", x - 22);
+                bgClear.setAttribute("y", y - 15);
+                bgClear.setAttribute("width", "44");
+                bgClear.setAttribute("height", "30");
+                bgClear.setAttribute("class", "fill-white stroke-none");
+                group.appendChild(bgClear);
+
+                const d1 = `M ${x-12},${y-16} L ${x-12},${y+16}`; // Long thin (+)
+                const d2 = `M ${x-4},${y-8} L ${x-4},${y+8}`;    // Short thick (-)
+                const d3 = `M ${x+4},${y-16} L ${x+4},${y+16}`;   // Long thin
+                const d4 = `M ${x+12},${y-8} L ${x+12},${y+8}`;   // Short thick
+
+                const p1 = document.createElementNS("http://www.w3.org/2000/svg", "path"); p1.setAttribute("d", d1); p1.setAttribute("stroke-width", "1.5"); plateGroup.appendChild(p1);
+                const p2 = document.createElementNS("http://www.w3.org/2000/svg", "path"); p2.setAttribute("d", d2); p2.setAttribute("stroke-width", "4"); plateGroup.appendChild(p2);
+                const p3 = document.createElementNS("http://www.w3.org/2000/svg", "path"); p3.setAttribute("d", d3); p3.setAttribute("stroke-width", "1.5"); plateGroup.appendChild(p3);
+                const p4 = document.createElementNS("http://www.w3.org/2000/svg", "path"); p4.setAttribute("d", d4); p4.setAttribute("stroke-width", "4"); plateGroup.appendChild(p4);
+
+                drawLabel(group, x - 18, y - 20, "+", "fill-red-500 font-extrabold");
+                drawLabel(group, x + 18, y - 20, "-", "fill-blue-500 font-extrabold");
+                drawLabelBox(group, x, y + 28, `${voltage} V`, "fill-slate-800");
+            }
+
+            group.appendChild(plateGroup);
+        }
+
+        function drawSVGNode(group, x, y) {
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", x);
+            circle.setAttribute("cy", y);
+            circle.setAttribute("r", "4");
+            circle.setAttribute("class", "fill-slate-800 stroke-none");
+            group.appendChild(circle);
+        }
+
+        function drawLabel(group, x, y, val, className) {
+            const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            txt.textContent = val;
+            txt.setAttribute("x", x);
+            txt.setAttribute("y", y);
+            txt.setAttribute("font-family", "Pretendard, sans-serif");
+            txt.setAttribute("font-size", "14px");
+            txt.setAttribute("text-anchor", "middle");
+            txt.setAttribute("class", className);
+            group.appendChild(txt);
+        }
+
+        function drawLabelBox(group, x, y, label, className) {
+            const textBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+
+            text.textContent = label;
+            text.setAttribute("x", x);
+            text.setAttribute("y", y);
+            text.setAttribute("font-family", "Pretendard, sans-serif");
+            text.setAttribute("font-size", "11px");
+            text.setAttribute("font-weight", "800");
+            text.setAttribute("text-anchor", "middle");
+            text.setAttribute("class", className);
+
+            textBg.setAttribute("x", x - 22);
+            textBg.setAttribute("y", y - 11);
+            textBg.setAttribute("width", "44");
+            textBg.setAttribute("height", "16");
+            textBg.setAttribute("rx", "3");
+            textBg.setAttribute("class", "fill-brand-50 stroke-brand-100 stroke-[1px]");
+
+            group.appendChild(textBg);
+            group.appendChild(text);
+        }
+
+        // Handle answer submit verification and diagnostic AI-reasoning
+        function checkAnswer() {
+            const inputField = document.getElementById('answer-input');
+            const rawVal = inputField.value.trim();
+
+            if (!rawVal) {
+                // Micro feedback shaker
+                inputField.classList.remove('shake-element');
+                void inputField.offsetWidth; // force reflow
+                inputField.classList.add('shake-element');
+                return;
+            }
+
+            const userVal = parseFloat(rawVal);
+            const q = sessionState.currentQuestion;
+            const correctVal = q.correctVal;
+
+            // Allow loose float epsilon check for decimal answers
+            const isCorrect = Math.abs(userVal - correctVal) < 0.05;
+
+            // Log total attempt count to LocalStorage state immediately
+            appState.totalQuestions += 1;
+
+            if (isCorrect) {
+                appState.correctAnswers += 1;
+                saveState();
+
+                // Start wire flows instantly
+                drawCircuit('circuit-svg', q, true);
+
+                // Celebrate using canvas confetti
+                confetti({
+                    particleCount: 120,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+
+                showEvaluationModal(true, userVal, correctVal, q);
+            } else {
+                // Diagnose student's potential mathematical misconception
+                const diagnosticText = runDiagnosticAnalysis(q, userVal);
+                
+                // Add to Local Storage wrong Logs
+                const logItem = {
+                    id: 'wrong_' + Date.now(),
+                    mode: q.mode,
+                    resistors: q.resistors,
+                    voltage: q.voltage,
+                    rTotal: q.rTotal,
+                    iTotal: q.iTotal,
+                    questionType: q.questionType,
+                    targetResistorIndex: q.targetResistorIndex,
+                    correctVal: q.correctVal,
+                    userVal: userVal,
+                    prompt: q.questionPrompt,
+                    unitSymbol: q.unitSymbol,
+                    timestamp: new Date().toLocaleDateString('ko-KR') + ' ' + new Date().toLocaleTimeString('ko-KR', {hour12: false, hour: '2-digit', minute: '2-digit'}),
+                    analysis: diagnosticText
+                };
+
+                appState.wrongCircuitLog.push(logItem);
+                saveState();
+
+                // Shake input and open detailed review panel
+                inputField.classList.remove('shake-element');
+                void inputField.offsetWidth;
+                inputField.classList.add('shake-element');
+
+                showEvaluationModal(false, userVal, correctVal, q, diagnosticText);
+            }
+        }
+
+        // AI-Diagnostic Misconception Algorithm
+        function runDiagnosticAnalysis(q, userVal) {
+            let desc = "";
+
+            if (q.mode === 'series') {
+                // SERIES ERRORS
+                const sumDirect = q.resistors.reduce((a,c) => a+c, 0);
+                
+                if (q.questionType === 'R_TOTAL') {
+                    // Did they compute parallel equation? 1 / (1/R1 + 1/R2)
+                    const invSum = q.resistors.reduce((acc, curr) => acc + (1 / curr), 0);
+                    const parallelVal = parseFloat((1 / invSum).toFixed(2));
+                    if (Math.abs(userVal - parallelVal) < 0.1) {
+                        return `
+                            <p class="text-accent-error font-extrabold flex items-center gap-1">❌ 진단 결과: 병렬연결 공식 오적용</p>
+                            <p>직렬연결은 저항을 지날 때마다 전류 통로의 장애물이 누적되는 것과 같으므로 저항을 단순 합산해야 합니다. 그러나 당신은 병렬연결 역수의 합 공식을 잘못 사용하셨습니다.</p>
+                            <div class="bg-white p-3 rounded-lg border border-slate-200 text-xs font-mono my-2 text-center text-slate-800">
+                                R_{total} = R_1 + R_2 + \\dots = ${q.resistors.join(' + ')} = ${q.correctVal}\\Omega
+                            </div>
+                        `;
+                    }
+                } else if (q.questionType === 'I_TOTAL') {
+                    // Ohm's law inversion
+                    if (Math.abs(userVal - parseFloat((sumDirect / q.voltage).toFixed(2))) < 0.1) {
+                        return `
+                            <p class="text-accent-error font-extrabold flex items-center gap-1">❌ 진단 결과: 옴의 법칙 공식 뒤집힘 ($I = R / V$ 오류)</p>
+                            <p>전류를 구할 때 $I = \\frac{V}{R}$ 공식을 사용해야 하지만, 저항을 전압으로 나누는 오류($\\frac{R}{V}$)를 범했습니다. 전압이 높을수록 전류가 세지며, 저항이 클수록 전류가 흐르기 어렵다는 물리적 직관을 복습해 보세요.</p>
+                        `;
+                    }
+                } else if (q.questionType === 'V_N') {
+                    // Direct distribution error - User entered the total voltage
+                    if (userVal === q.voltage) {
+                        return `
+                            <p class="text-accent-error font-extrabold flex items-center gap-1">❌ 진단 결과: 전압 전량 인가 오류</p>
+                            <p>직렬연결 회로에서는 전원 전압 $V$($${q.voltage}\\text{V}$)이 각 저항의 크기 비례에 맞추어 <strong>분배</strong>됩니다. 단일 저항에 모든 소스 전압이 한 번에 공급되지 않습니다.</p>
+                            <div class="bg-white p-3 rounded-lg border border-slate-200 text-xs font-mono my-2 text-slate-800">
+                                V_{${q.targetResistorIndex + 1}} = I_{total} \\cdot R_{${q.targetResistorIndex + 1}} = ${q.iTotal}\\text{A} \\times ${q.resistors[q.targetResistorIndex]}\\Omega = ${q.correctVal}\\text{V}
+                            </div>
+                        `;
+                    }
+                }
+            } else {
+                // PARALLEL ERRORS
+                if (q.questionType === 'R_TOTAL') {
+                    // Direct sum of parallel resistors
+                    const sumDirect = q.resistors.reduce((a,c) => a+c, 0);
+                    if (Math.abs(userVal - sumDirect) < 0.1) {
+                        return `
+                            <p class="text-accent-error font-extrabold flex items-center gap-1">❌ 진단 결과: 병렬 회로에서 직렬연결 공식 오적용 (단순 합산 오류)</p>
+                            <p>병렬연결은 회로 전선에 갈래길을 추가하는 행위이므로 전류가 통과할 수 있는 면적이 넓어지는 것과 같습니다. 따라서 합성 저항은 <strong>각 개별 저항값보다 작아져야</strong> 마땅하지만, 직렬연결처럼 저항값들을 그냥 무작정 더하는 오류를 겪었습니다.</p>
+                            <div class="bg-white p-3 rounded-lg border border-slate-200 text-xs font-mono my-2 text-slate-800">
+                                \\frac{1}{R_{total}} = ${q.resistors.map(r => `\\frac{1}{${r}}`).join(' + ')} = \\frac{1}{${q.correctVal}} \\quad \\Longrightarrow \\quad R_{total} = ${q.correctVal}\\Omega
+                            </div>
+                        `;
+                    }
+
+                    // Reciprocal Fraction Summation Forgot to flip (e.g. 1/R = 1/2, user writes 0.5 instead of 2)
+                    const invSum = q.resistors.reduce((acc, curr) => acc + (1 / curr), 0);
+                    if (Math.abs(userVal - invSum) < 0.05) {
+                        return `
+                            <p class="text-accent-error font-extrabold flex items-center gap-1">❌ 진단 결과: 역수 취하기 망각 오류 (Reciprocal Flip Error)</p>
+                            <p>가장 빈번하게 발생하는 함정입니다! 역수들의 합산 결과인 $\\frac{1}{R_{total}} = ${invSum}$ 까지만 구해두고, 최종적으로 전체를 다시 분모-분자 교체하는 역수 연산($R_{total} = \\frac{1}{${invSum}} = ${q.correctVal}$)을 빠뜨렸습니다.</p>
+                        `;
+                    }
+                } else if (q.questionType === 'I_N') {
+                    // Total current assumed instead of branch current
+                    if (userVal === q.iTotal) {
+                        return `
+                            <p class="text-accent-error font-extrabold flex items-center gap-1">❌ 진단 결과: 분로 전류 총합 오인 오류</p>
+                            <p>병렬 갈래길이 있을 때, 전체 전류 $I_{total}$($${q.iTotal}\\text{A}$)은 물줄기가 쪼개져 나아가듯 각 저항의 저항비 반비례 관계에 의해 <strong>나누어져서</strong> 각각의 분로로 흐릅니다. 특정 단일 저항에 전체 전류의 양이 한 번에 쏟아지지 않습니다.</p>
+                        `;
+                    }
+                } else if (q.questionType === 'V_N') {
+                    // Split voltage in parallel
+                    if (userVal < q.voltage) {
+                        return `
+                            <p class="text-accent-error font-extrabold flex items-center gap-1">❌ 진단 결과: 병렬 전압 분배 오인 오류</p>
+                            <p>직렬연결과 혼동하기 쉬운 지점입니다. 병렬 회로에서는 전압 공급선과 개별 저항들의 양 끝단 노드가 1:1로 평행 연결되므로, 각 분로에 가해지는 개별 전압은 항상 메인 전원 전압($${q.voltage}\\text{V}$)과 완벽히 일정합니다.</p>
+                        `;
+                    }
+                }
+            }
+
+            // Standard basic physical/math logic fallback description
+            desc = `
+                <p class="text-slate-700 font-extrabold flex items-center gap-1">💡 풀이 팁: 수식 계산 정밀 체크</p>
+                <p>단순 수학적 덧셈/곱셈 연산 실수 또는 옴의 법칙 공식인 $V = IR$, $I = \\frac{V}{R}$, $R = \\frac{V}{I}$의 대수적 변형 과정에서 혼동이 있었을 가능성이 큽니다. 회로 기호를 유심히 관찰하며 각 단계별로 풀이식을 차분히 전개해 보세요.</p>
+            `;
+            return desc;
+        }
+
+        // Show Dynamic Feedback Modal
+        function showEvaluationModal(isCorrect, userVal, correctVal, q, diagnosticHtml = "") {
+            const modal = document.getElementById('modal-eval');
+            const header = document.getElementById('modal-eval-header');
+            const icon = document.getElementById('modal-eval-icon');
+            const label = document.getElementById('modal-eval-label');
+            const title = document.getElementById('modal-eval-title');
+            const userBox = document.getElementById('modal-eval-user-answer');
+            const correctBox = document.getElementById('modal-eval-correct-answer');
+            const analysis = document.getElementById('modal-eval-analysis');
+            const nextBtn = document.getElementById('modal-eval-next-btn');
+
+            // Apply unit representations
+            userBox.textContent = `${userVal} ${q.unitSymbol}`;
+            correctBox.textContent = `${correctVal} ${q.unitSymbol}`;
+
+            if (isCorrect) {
+                header.className = "p-6 pb-4 flex items-start gap-4 border-b border-slate-100 bg-emerald-50/50";
+                icon.className = "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-emerald-100 text-emerald-600";
+                icon.innerHTML = '<i data-lucide="check-circle-2" class="w-6 h-6"></i>';
+                label.className = "text-xs font-bold text-emerald-600 uppercase tracking-wider block mb-0.5";
+                title.textContent = "정답입니다! 완벽해요.";
+                title.className = "text-xl font-bold text-emerald-800";
+                document.getElementById('modal-eval-correct-box').className = "bg-emerald-50 border border-emerald-200 p-3 rounded-xl";
+
+                analysis.innerHTML = `
+                    <div class="space-y-2">
+                        <p class="font-extrabold text-emerald-600">👍 탁월한 물리적 직관력!</p>
+                        <p>옴의 법칙과 합성 회로 소자의 특성을 모순 없이 완벽히 관통하고 있습니다. 아래에서 문제 풀이 과정을 간단히 정리해 두었습니다.</p>
+                        <div class="bg-white p-3 rounded-lg border border-slate-200 text-xs text-slate-700 font-mono space-y-1">
+                            <div>• 회로 연결 유형: ${q.mode === 'series' ? '직렬연결' : '병렬연결'}</div>
+                            <div>• 개별 저항 목록: [ ${q.resistors.map(r => r + 'Ω').join(', ')} ]</div>
+                            <div>• 공급 전원 전압: ${q.voltage} V</div>
+                            <div>• 계산한 물리량: ${q.questionType}</div>
+                            <div class="text-brand-600 font-bold mt-1">→ 유도 공식 풀이값: ${correctVal} ${q.unitSymbol}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                header.className = "p-6 pb-4 flex items-start gap-4 border-b border-slate-100 bg-rose-50/50";
+                icon.className = "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-rose-100 text-rose-600";
+                icon.innerHTML = '<i data-lucide="alert-triangle" class="w-6 h-6"></i>';
+                label.className = "text-xs font-bold text-rose-600 uppercase tracking-wider block mb-0.5";
+                title.textContent = "아쉽게도 오답입니다.";
+                title.className = "text-xl font-bold text-rose-800";
+                document.getElementById('modal-eval-correct-box').className = "bg-rose-50 border border-rose-200 p-3 rounded-xl";
+
+                analysis.innerHTML = `
+                    <div class="space-y-3">
+                        ${diagnosticHtml}
+                        <div class="border-t border-slate-200/60 pt-2 text-xs text-slate-500">
+                            <strong>[올바른 풀이 가이드]:</strong><br>
+                            ${q.mode === 'series' 
+                                ? `총 저항 $R = ${q.resistors.join('+')} = ${q.rTotal}\\Omega$, 총 전류 $I = \\frac{${q.voltage}}{${q.rTotal}} = ${q.iTotal}\\text{A}$`
+                                : `역수 총 저항 $1/R = ${q.resistors.map(r => `1/${r}`).join('+')} = 1/${q.rTotal}\\Omega$, 총 전류 $I = \\frac{${q.voltage}}{${q.rTotal}} = ${q.iTotal}\\text{A}$`}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Configure single routing path buttons inside modal
+            if (sessionState.currentIndex === sessionState.maxQuestions - 1) {
+                nextBtn.innerHTML = '<span>학습 세션 완료하기</span> <i data-lucide="award" class="w-4 h-4"></i>';
+            } else {
+                nextBtn.innerHTML = '<span>다음 문제 풀기</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>';
+            }
+
+            // Typeset equations in modal dynamically
+            setTimeout(() => {
+                const mathBlocks = analysis.querySelectorAll('span, p, div');
+                mathBlocks.forEach(el => {
+                    const text = el.innerHTML;
+                    if (text.includes('$') || text.includes('\\')) {
+                        const rendered = text.replace(/\$([^\$]+)\$/g, (match, formula) => {
+                            try {
+                                return katex.renderToString(formula, { throwOnError: false });
+                            } catch (e) {
+                                return match;
+                            }
+                        });
+                        el.innerHTML = rendered;
+                    }
+                });
+            }, 50);
+
+            // Open modal
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('.transform').classList.remove('scale-95');
+            lucide.createIcons();
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('.transform').classList.add('scale-95');
+        }
+
+        // Navigate through practice loop questions
+        function nextQuestion() {
+            closeModal('modal-eval');
+            const nextIdx = sessionState.currentIndex + 1;
+
+            if (nextIdx < sessionState.maxQuestions) {
+                loadQuestion(nextIdx);
+            } else {
+                // Done with all session tasks!
+                goToScreen('dashboard');
+                // Trigger major celebratory screen confetti burst
+                const duration = 2 * 1000;
+                const end = Date.now() + duration;
+
+                (function frame() {
+                    confetti({
+                        particleCount: 5,
+                        angle: 60,
+                        spread: 55,
+                        origin: { x: 0 }
+                    });
+                    confetti({
+                        particleCount: 5,
+                        angle: 120,
+                        spread: 55,
+                        origin: { x: 1 }
+                    });
+
+                    if (Date.now() < end) {
+                        requestAnimationFrame(frame);
+                    }
+                }());
+            }
+        }
+
+        // Interrupt current study warning
+        function showExitConfirmModal() {
+            const modal = document.getElementById('modal-exit');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('.transform').classList.remove('scale-95');
+        }
+
+        function confirmExitPractice() {
+            closeModal('modal-exit');
+            goToScreen('dashboard');
+        }
+
+        function showQuickHintModal() {
+            const modal = document.getElementById('modal-hint');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('.transform').classList.remove('scale-95');
+        }
+
+        // Review Notes Engine & DOM drawing
+        function renderWrongLogs() {
+            const list = document.getElementById('review-list');
+            const emptyState = document.getElementById('review-empty');
+            
+            list.innerHTML = '';
+
+            const logs = appState.wrongCircuitLog || [];
+            if (logs.length === 0) {
+                emptyState.classList.remove('hidden');
+                document.getElementById('clear-log-btn').classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            document.getElementById('clear-log-btn').classList.remove('hidden');
+
+            logs.forEach((log) => {
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-200 hover:border-brand-300 rounded-2xl p-5 shadow-sm space-y-4 transition-all";
+                
+                const connectionBadge = log.mode === 'series' 
+                    ? '<span class="px-2 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 rounded-md border border-blue-200">직렬연결 회로</span>'
+                    : '<span class="px-2 py-0.5 text-xs font-bold bg-cyan-50 text-cyan-700 rounded-md border border-cyan-200">병렬연결 회로</span>';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-1.5">
+                            ${connectionBadge}
+                            <span class="text-[10px] text-slate-400 font-medium">${log.timestamp}</span>
+                        </div>
+                        <button onclick="deleteWrongLog('${log.id}', event)" class="p-1 hover:bg-red-50 text-slate-400 hover:text-accent-error rounded transition-colors" title="이 오답 삭제">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-sm font-bold text-slate-700 leading-relaxed">${log.prompt}</p>
+                        <div class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg font-mono">
+                            • 공급 전압: ${log.voltage}V | 저항기: [ ${log.resistors.map(r=>r+'Ω').join(', ')} ]
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-center text-xs">
+                        <div class="bg-red-50/60 text-accent-error p-2 rounded-lg border border-red-100">
+                            <span class="block text-[9px] font-bold text-red-400">오류 오답</span>
+                            <strong class="font-extrabold text-sm">${log.userVal} ${log.unitSymbol}</strong>
+                        </div>
+                        <div class="bg-emerald-50/60 text-emerald-700 p-2 rounded-lg border border-emerald-100">
+                            <span class="block text-[9px] font-bold text-emerald-400">정답</span>
+                            <strong class="font-extrabold text-sm">${log.correctVal} ${log.unitSymbol}</strong>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-[11px] text-slate-600 leading-relaxed space-y-1">
+                        ${log.analysis}
+                    </div>
+
+                    <button onclick="retryProblem('${log.id}')" class="w-full bg-slate-900 hover:bg-brand-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-colors flex items-center justify-center gap-1">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>다시 풀어보기 (동일 수치 재도전)</span>
+                    </button>
+                `;
+                list.appendChild(card);
+            });
+
+            // Re-typeset equations in review notes list dynamically
+            setTimeout(() => {
+                const listBlocks = list.querySelectorAll('span, p, div');
+                listBlocks.forEach(el => {
+                    const text = el.innerHTML;
+                    if (text.includes('$') || text.includes('\\')) {
+                        const rendered = text.replace(/\$([^\$]+)\$/g, (match, formula) => {
+                            try {
+                                return katex.renderToString(formula, { throwOnError: false });
+                            } catch (e) {
+                                return match;
+                            }
+                        });
+                        el.innerHTML = rendered;
+                    }
+                });
+            }, 50);
+
+            lucide.createIcons();
+        }
+
+        function deleteWrongLog(id, event) {
+            if (event) event.stopPropagation();
+            appState.wrongCircuitLog = appState.wrongCircuitLog.filter(log => log.id !== id);
+            saveState();
+            renderWrongLogs();
+        }
+
+        function clearWrongLogs() {
+            if (confirm("정말 오답 복습노트의 모든 기록을 영구적으로 삭제하시겠습니까?")) {
+                appState.wrongCircuitLog = [];
+                saveState();
+                renderWrongLogs();
+            }
+        }
+
+        // Retry loaded problem from incorrect log note
+        function retryProblem(logId) {
+            const targetLog = appState.wrongCircuitLog.find(log => log.id === logId);
+            if (!targetLog) return;
+
+            // Prepare session state for Single Target Problem Mode
+            sessionState.mode = targetLog.mode;
+            sessionState.currentIndex = 0;
+            sessionState.maxQuestions = 1;
+            
+            // Reconstruct problem structure using original seed values
+            sessionState.questions = [{
+                mode: targetLog.mode,
+                resistors: targetLog.resistors,
+                voltage: targetLog.voltage,
+                rTotal: targetLog.rTotal,
+                iTotal: targetLog.iTotal,
+                questionType: targetLog.questionType,
+                targetResistorIndex: targetLog.targetResistorIndex,
+                correctVal: targetLog.correctVal,
+                questionPrompt: targetLog.prompt,
+                unitSymbol: targetLog.unitSymbol,
+                formulaTex: targetLog.mode === 'series' ? "R_{total} = R_1 + R_2" : "\\frac{1}{R_{total}} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+                formulaDesc: "오답 노트에서 선택하여 다시 도전 중인 과제입니다. 이번 기회에 확실히 실수를 격파하세요!"
+            }];
+
+            const badge = document.getElementById('practice-badge');
+            badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 mb-0.5";
+            badge.textContent = "오답 노트 특별 재도전 모드";
+
+            goToScreen('practice');
+            loadQuestion(0);
+        }
+    </script>
+</body>
+</html>
